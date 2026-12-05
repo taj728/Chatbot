@@ -3,6 +3,12 @@ import MessageBubble from "./MessageBubble";
 import TypingIndicator from "./TypingIndicator.jsx";
 
 function ChatMessages({ loading, activeChat }) {
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({
+      behavior: "smooth",
+    });
+  }, [activeChat?.messages, loading]);
+
   return (
     <div className="min-h-0 flex-1 w-full overflow-y-auto bg-[#f9fafb] px-5 py-6 scroll-smooth">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
@@ -15,6 +21,7 @@ function ChatMessages({ loading, activeChat }) {
         ))}
 
         {loading && <TypingIndicator />}
+        <div ref={bottomRef} />
       </div>
     </div>
   );
