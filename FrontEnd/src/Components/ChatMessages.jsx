@@ -5,7 +5,7 @@ import TypingIndicator from "./TypingIndicator.jsx";
 function ChatMessages({ loading, activeChat }) {
   return (
     <div className="min-h-0 flex-1 w-full overflow-y-auto bg-[#f9fafb] px-5 py-6 scroll-smooth">
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
+      <div className="flex w-full flex-col gap-8">
         {activeChat?.messages?.map((message, index) => (
           <MessageBubble
             key={index}
