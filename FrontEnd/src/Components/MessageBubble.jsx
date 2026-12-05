@@ -1,5 +1,5 @@
 import React from "react";
-
+import ReactMarkdown from "react-markdown";
 function MessageBubble({ message, sender }) {
   return (
     <div
@@ -14,7 +14,7 @@ function MessageBubble({ message, sender }) {
           : "text-black"
         }`}
       >
-        {message}
+        {sender === "user" ? message : <ReactMarkdown>{message}</ReactMarkdown>}
       </div>
     </div>
   );
