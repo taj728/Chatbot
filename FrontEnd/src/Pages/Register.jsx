@@ -128,7 +128,7 @@ function Register() {
 
         {/* Message */}
         {message && (
-          <p className="mt-4 break-words rounded-lg bg-slate-100 px-3 py-2.5 text-center text-sm font-medium text-slate-700">
+          <p className="mt-4 wrap-break-word rounded-lg bg-slate-100 px-3 py-2.5 text-center text-sm font-medium text-slate-700">
             {message}
           </p>
         )}

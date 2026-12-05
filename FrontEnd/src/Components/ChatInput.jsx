@@ -93,7 +93,7 @@ function ChatInput({
         <textarea
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
-          placeholder="Ask Gemini anything..."
+          placeholder="Ask anything..."
           rows="1"
           className="max-h-40 min-h-12 w-full resize-none bg-transparent px-2 sm:px-3 py-3 text-sm sm:text-base leading-relaxed text-gray-800 outline-none placeholder:text-gray-400"
           onKeyDown={(e) => {
@@ -121,7 +121,7 @@ function ChatInput({
       </div>
 
       <p className="mt-2 sm:mt-3 text-center text-[10px] sm:text-[11px] text-gray-400">
-        Due to high traffic , bot may not works as expected
+        Due to high traffic , bot may not work as expected
       </p>
     </div>
   );

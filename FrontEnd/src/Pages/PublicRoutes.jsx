@@ -8,7 +8,11 @@ function PublicRoutes({ children }) {
 
   // Wait until authentication check is complete
   if (loading === true) {
-    return <div>Loading ....</div>;
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-black text-white">
+        <p className="text-xl font-semibold">Loading...</p>
+      </div>
+    );
   }
 
   // Redirect authenticated users to Chat

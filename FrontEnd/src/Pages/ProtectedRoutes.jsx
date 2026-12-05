@@ -7,7 +7,11 @@ function ProtectedRoutes({ children }) {
   const { user, loading } = useContext(AuthContext);
   // Wait Until Authentication is complete
   if (loading === true) {
-    return <div>Loading ....</div>;
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-black text-white">
+        <p className="text-xl font-semibold">Loading...</p>
+      </div>
+    );
     // Redirect Unauthenticate Users
   } else if (user === null) {
     return <Navigate to="/login" replace></Navigate>;
