@@ -1,8 +1,9 @@
 import React from "react";
 import MessageBubble from "./MessageBubble";
 import TypingIndicator from "./TypingIndicator.jsx";
-
+import { useEffect, useRef } from "react";
 function ChatMessages({ loading, activeChat }) {
+  const bottomRef = useRef(null);
   useEffect(() => {
     bottomRef.current?.scrollIntoView({
       behavior: "smooth",
