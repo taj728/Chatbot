@@ -1,15 +1,31 @@
 import React from "react";
+import { useState } from "react";
 import Sidebar from "../Components/Sidebar.jsx";
 import ChatHeader from "../Components/ChatHeader.jsx";
 import ChatInput from "../Components/ChatInput.jsx";
 import ChatMessages from "../Components/ChatMessages.jsx";
 function Chat() {
+  const [messages, setMessages] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [activeChat, setActiveChat] = useState(null);
+  const [chatList, setChatList] = useState([]);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[#17181d] text-white">
-      <Sidebar />
+      <Sidebar
+        activeChat={activeChat}
+        setActiveChat={setActiveChat}
+        chatList={chatList}
+        setChatList={setChatList}
+        isSidebarOpen={isSidebarOpen}
+        setIsSidebarOpen={setIsSidebarOpen}
+      />
 
       <main className="flex min-w-0 flex-1 flex-col">
-        <ChatHeader />
+        <ChatHeader
+          isSidebarOpen={isSidebarOpen}
+          setIsSidebarOpen={setIsSidebarOpen}
+        />
 
         {/* <section className="flex flex-1 items-center justify-center px-4">
           <div className="text-center">
@@ -22,9 +38,20 @@ function Chat() {
             </p>
           </div>
         </section> */}
-        <ChatMessages />
+        <ChatMessages
+          chats={messages}
+          loading={loading}
+          activeChat={activeChat}
+        />
 
-        <ChatInput />
+        <ChatInput
+          activeChat={activeChat}
+          setActiveChat={setActiveChat}
+          chatList={chatList}
+          setChatList={setChatList}
+          loading={loading}
+          setLoading={setLoading}
+        />
       </main>
     </div>
   );

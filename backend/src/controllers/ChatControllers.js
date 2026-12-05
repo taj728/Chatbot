@@ -1,23 +1,236 @@
 import { GoogleGenAI } from "@google/genai";
+import Chat from "../models/Chat.js";
+import mongoose from "mongoose";
 
-// const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-
-const GeminiRequest = async (req, res) => {
+const getAllChats = async (req, res) => {
   try {
-    const { message } = req.body;
-    // const interaction = await ai.interactions.create({
-    //   model: "gemini-2.5-flash",
-    //   input: message,
-    // });
-    // res.json({ response: interaction.output_text });
-    return res.json({
-      success: true,
-      reply: "Your message was received successfully",
+    const userId = req.user.userId;
+
+    const chats = await Chat.find({ user: userId }).sort({
+      updatedAt: -1,
     });
-  } catch (error) {
-    console.error("Error in GeminiRequest:", error);
-    res.status(500).json({ error: "Internal Server Error" });
+
+    return res.status(200).json({
+      success: true,
+      chats,
+    });
+  } catch (err) {
+    console.error("Error fetching chats:", err);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
   }
 };
 
-export { GeminiRequest };
+const getChatById = async (req, res) => {
+  try {
+    const { chatId } = req.params;
+    const userId = req.user.userId;
+
+    const chat = await Chat.findOne({
+      _id: chatId,
+      user: userId,
+    });
+
+    if (!chat) {
+      return res.status(404).json({
+        success: false,
+        message: "Chat not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      chat,
+    });
+  } catch (err) {
+    console.error("Error fetching chat:", err);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
+const GeminiRequest = async (req, res) => {
+  try {
+    const { chatId, message } = req.body;
+    const userId = req.user.userId;
+
+    // Validate Chat ID
+    if (!mongoose.Types.ObjectId.isValid(chatId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Chat ID",
+      });
+    }
+
+    // Validate Message
+    if (!message || message.trim() === "") {
+      return res.status(400).json({
+        success: false,
+        message: "Message cannot be empty",
+      });
+    }
+
+    // Find the chat
+    const existingChat = await Chat.findOne({
+      _id: chatId,
+      user: userId,
+    });
+
+    if (!existingChat) {
+      return res.status(404).json({
+        success: false,
+        message: "Chat not found",
+      });
+    }
+
+    // Check whether this is the first user message
+    const userMessages = existingChat.messages.filter(
+      (msg) => msg.role === "user",
+    );
+
+    const isFirstMessage = userMessages.length === 0;
+
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const interaction = await ai.interactions.create({
+      model: "gemini-3.5-flash-lite",
+      input: message,
+    });
+    const reply = interaction.output_text;
+
+    // Prepare update data
+    const updateData = {
+      $push: {
+        messages: {
+          $each: [
+            {
+              role: "user",
+              content: message.trim(),
+            },
+            {
+              role: "assistant",
+              content: reply,
+            },
+          ],
+        },
+      },
+    };
+
+    // Update title only for the first user message
+    if (isFirstMessage) {
+      updateData.$set = {
+        title: message.trim().substring(0, 40),
+      };
+    }
+
+    // Update chat
+    const chatUpdate = await Chat.updateOne(
+      { _id: chatId, user: userId },
+      updateData,
+    );
+
+    if (chatUpdate.matchedCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Chat not found",
+      });
+    }
+
+    // Fetch updated chat
+    const chat = await Chat.findById(chatId);
+
+    return res.status(200).json({
+      success: true,
+      message: "Gemini response saved successfully",
+      reply,
+      chat,
+    });
+  } catch (error) {
+    console.error("Error in GeminiRequest:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
+const CreateChat = async (req, res) => {
+  try {
+    const userId = req.user.userId;
+    const result = await Chat.insertOne({
+      user: userId,
+      title: "New Chat",
+      messages: [],
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Chat created successfully",
+      chat: result,
+    });
+  } catch (err) {
+    console.error("Error creating chat:", err);
+    return res.status(500).json({
+      message: "Internal Server Error",
+    });
+  }
+};
+
+const deleteChat = async (req, res) => {
+  try {
+    const { chatId } = req.params;
+    const userId = req.user.userId;
+
+    // Find chat belonging to the user
+    const chat = await Chat.findOne({
+      _id: chatId,
+      user: userId,
+    });
+
+    if (!chat) {
+      return res.status(404).json({
+        success: false,
+        message: "Chat not found",
+      });
+    }
+
+    // Count user's chats
+    const totalChats = await Chat.countDocuments({
+      user: userId,
+    });
+
+    // Prevent deleting the last chat
+    if (totalChats <= 1) {
+      return res.status(400).json({
+        success: false,
+        message: "You must have at least one chat",
+      });
+    }
+
+    // Delete chat
+    await Chat.findOneAndDelete({
+      _id: chatId,
+      user: userId,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Chat deleted successfully",
+    });
+  } catch (err) {
+    console.error("Error deleting chat:", err);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
+export { GeminiRequest, CreateChat, getAllChats, getChatById, deleteChat };

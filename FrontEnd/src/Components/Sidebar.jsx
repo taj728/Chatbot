@@ -1,43 +1,273 @@
-import React from "react";
+import React, { useContext, useEffect } from "react";
+import AuthContext from "../Context/AuthContext.js";
 
-function Sidebar() {
+function Sidebar({
+  activeChat,
+  setActiveChat,
+  chatList,
+  setChatList,
+  isSidebarOpen,
+  setIsSidebarOpen,
+}) {
+  const name = useContext(AuthContext).user.name;
+  const API_URL = import.meta.env.VITE_API_URL;
+
+  async function getAllChats() {
+    try {
+      const response = await fetch(`${API_URL}/api/chat/all`, {
+        method: "GET",
+        credentials: "include",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.log(data.message);
+        return;
+      }
+
+      setChatList(data.chats);
+
+      if (data.chats.length > 0) {
+        setActiveChat(data.chats[0]);
+      } else {
+        createNewChat();
+      }
+    } catch (error) {
+      console.error("Error fetching chats:", error);
+    }
+  }
+
+  useEffect(() => {
+    getAllChats();
+  }, []);
+
+  // Create New chat
+  async function createNewChat() {
+    if (activeChat?.messages?.length === 0) return;
+
+    try {
+      const response = await fetch(`${API_URL}/api/chat/createchat`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.log(data.message);
+        return;
+      }
+
+      setChatList((prev) => [data.chat, ...prev]);
+      setActiveChat(data.chat);
+      setIsSidebarOpen(false);
+    } catch (error) {
+      console.error("Error creating chat:", error);
+    }
+  }
+
+  // Get chat by Id
+  async function getChatById(chatId) {
+    try {
+      const response = await fetch(`${API_URL}/api/chat/${chatId}`, {
+        method: "GET",
+        credentials: "include",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.log(data.message);
+        return;
+      }
+
+      setActiveChat(data.chat);
+      setIsSidebarOpen(false);
+    } catch (error) {
+      console.error("Error fetching chat:", error);
+    }
+  }
+
+  // Handle delete chat
+
+  // Delete Chat
+  async function handleDeleteChat(chatId) {
+    try {
+      // Prevent deleting the last remaining chat
+      if (chatList.length <= 1) {
+        alert("You must have at least one chat.");
+        return;
+      }
+
+      // Send delete request to backend
+      const response = await fetch(`${API_URL}/api/chat/${chatId}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to delete chat");
+      }
+
+      // Update chatList after successful deletion
+      const updatedChatList = chatList.filter((chat) => chat._id !== chatId);
+
+      setChatList(updatedChatList);
+
+      // Check whether the deleted chat is currently active
+      if (activeChat?._id === chatId) {
+        // Select the latest remaining chat
+        const latestChat = updatedChatList[0];
+
+        try {
+          const latestResponse = await fetch(
+            `${API_URL}/api/chat/${latestChat._id}`,
+            {
+              method: "GET",
+              credentials: "include",
+            },
+          );
+
+          const latestData = await latestResponse.json();
+
+          if (!latestResponse.ok) {
+            throw new Error("Failed to fetch latest chat");
+          }
+
+          setActiveChat(latestData.chat);
+        } catch (error) {
+          console.error("Error loading latest chat:", error);
+
+          // Fallback to the chat available in chatList
+          setActiveChat(latestChat);
+        }
+      }
+    } catch (error) {
+      console.error("Error deleting chat:", error);
+    }
+  }
+
   return (
-    <aside className="flex h-screen w-64 flex-col bg-[#202127] px-4 py-5 text-white">
-      {/* Logo */}
-      <div className="mb-8 flex items-center justify-between">
-        <h1 className="text-xl font-semibold tracking-wide">My Bot</h1>
+    <>
+      {/* Mobile Overlay */}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 md:hidden"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
 
-        <button className="rounded-lg p-2 text-gray-400 transition hover:bg-[#303139] hover:text-white">
-          ☰
+      <aside
+        className={`
+            fixed inset-y-0 left-0 z-50
+            flex h-dvh w-[85%] max-w-72 shrink-0 flex-col
+            border-r border-gray-200 bg-[#f7f8fa]
+            px-4 sm:px-5 py-5 sm:py-6 text-gray-800
+            transition-transform duration-300
+            md:relative md:inset-auto md:z-auto md:h-screen md:w-72 md:max-w-none md:translate-x-0
+            ${isSidebarOpen ? "translate-x-0" : "-translate-x-full md:hidden"}
+          `}
+      >
+        {/* Logo */}
+        <div className="mb-7 sm:mb-9 flex items-center justify-between">
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+            My Bot<span className="text-indigo-600">.</span>
+          </h1>
+
+          <button
+            className="rounded-xl p-2 text-gray-500 transition hover:bg-gray-200 hover:text-gray-900 cursor-pointer"
+            onClick={() => setIsSidebarOpen(false)}
+          >
+            ☰
+          </button>
+        </div>
+
+        {/* New Chat */}
+        <button
+          className="mb-7 sm:mb-9 flex w-full items-center justify-center gap-3 rounded-xl bg-gray-900 px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition duration-200 hover:bg-gray-800 hover:shadow-md active:scale-[0.98] cursor-pointer"
+          onClick={createNewChat}
+        >
+          <span className="text-xl font-light">+</span>
+          New Chat
         </button>
-      </div>
 
-      {/* New Chat */}
-      <button className="mb-8 flex w-fit items-center gap-3 rounded-full bg-[#303139] px-4 py-3 text-sm font-medium text-gray-200 transition hover:bg-[#3b3c45]">
-        <span className="text-xl">+</span>
-        New Chat
-      </button>
+        {/* Recent Chats */}
+        <div className="flex-1 overflow-y-auto min-h-0">
+          <h2 className="mb-4 px-2 text-xs font-bold uppercase tracking-widest text-gray-400">
+            Recent Conversations
+          </h2>
 
-      {/* Recent Chats */}
-      <div className="flex-1 overflow-y-auto">
-        <h2 className="mb-4 px-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-          Recent
-        </h2>
-      </div>
+          <div className="flex flex-col gap-1.5">
+            {chatList.map((chat) => (
+              <div
+                key={chat._id}
+                className={`group flex w-full items-center gap-2 rounded-xl px-3.5 py-3 transition duration-200 ${
+                  activeChat?._id === chat._id ?
+                    "bg-indigo-100 text-indigo-700"
+                  : "text-gray-600 hover:bg-gray-200/70 hover:text-gray-900"
+                }`}
+              >
+                {/* Chat Title */}
+                <button
+                  className="min-w-0 flex-1 truncate text-left text-sm font-medium cursor-pointer"
+                  onClick={() => getChatById(chat._id)}
+                >
+                  <span className="mr-2 text-gray-400">◈</span>
+                  {chat.title}
+                </button>
 
-      {/* User Profile */}
-      <div className="border-t border-[#383941] pt-4">
-        <div className="flex cursor-pointer items-center gap-3 rounded-lg p-2 transition hover:bg-[#303139]">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 font-semibold">
-            T
+                {/* Delete Button */}
+                <button
+                  className="shrink-0 rounded-lg p-2 text-gray-400 transition hover:bg-red-100 hover:text-red-600 opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                  title="Delete chat"
+                  onClick={() => handleDeleteChat(chat._id)}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={1.8}
+                    stroke="currentColor"
+                    className="h-4 w-4"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M6 7h12m-10 0V5h8v2m-9 0 1 13h8l1-13M10 11v5m4-5v5"
+                    />
+                  </svg>
+                </button>
+              </div>
+            ))}
           </div>
 
-          <div className="min-w-0">
-            <h3 className="text-sm font-medium">My Account</h3>
+          {chatList.length === 0 && (
+            <p className="px-3 py-4 text-sm text-gray-400">
+              No conversations yet.
+            </p>
+          )}
+        </div>
+
+        {/* User Profile */}
+        <div className="border-t border-gray-200 pt-4 sm:pt-5">
+          <div className="flex items-center gap-3 rounded-xl p-3 transition hover:bg-gray-200/70">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-bold text-white shadow-sm">
+              {name?.[0]?.toUpperCase()}
+            </div>
+
+            <div className="min-w-0">
+              <h3 className="truncate text-sm font-semibold text-gray-800">
+                {name}
+              </h3>
+              <p className="text-xs text-gray-400">Personal Account</p>
+            </div>
           </div>
         </div>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }
 
