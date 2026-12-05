@@ -5,6 +5,7 @@ import AuthContext from "../Context/AuthContext.js";
 function ChatHeader({ isSidebarOpen, setIsSidebarOpen }) {
   const { setUser } = useContext(AuthContext);
   const navigate = useNavigate();
+  const API_URL = import.meta.env.VITE_API_URL;
 
   async function handleLogout() {
     try {
