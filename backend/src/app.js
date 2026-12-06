@@ -3,7 +3,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import ChatRoutes from "./routes/ChatRoutes.js";
 import AuthRoutes from "./routes/AuthRoutes.js";
-import VerifyToken from "./middleware/AuthMiddleware.js";
+
 const app = express();
 
 // Global middleware

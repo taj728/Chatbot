@@ -221,8 +221,8 @@ function Sidebar({
 
                 {/* Delete Button */}
                 <button
-                  className="shrink-0 rounded-lg p-2 text-gray-400 transition hover:bg-red-100 hover:text-red-600 opacity-100 md:opacity-0 md:group-hover:opacity-100"
-                  title="Delete chat"
+                  className="shrink-0 rounded-lg p-2 text-gray-400 transition hover:bg-red-100 hover:text-red-600 opacity-100 md:opacity-0 md:group-hover:opacity-100 cursor-pointer"
+                  title="Delete chat "
                   onClick={() => handleDeleteChat(chat._id)}
                 >
                   <svg
