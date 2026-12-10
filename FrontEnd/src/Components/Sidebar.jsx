@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from "react";
+import React, { useContext, useEffect, useState, useRef } from "react";
 import AuthContext from "../Context/AuthContext.js";
 
 function Sidebar({
@@ -11,6 +11,8 @@ function Sidebar({
 }) {
   const name = useContext(AuthContext).user.name;
   const API_URL = import.meta.env.VITE_API_URL;
+  const creatingChatRef = useRef(false);
+  const [isCreatingChat, setIsCreatingChat] = useState(false);
 
   async function getAllChats() {
     try {
@@ -45,6 +47,8 @@ function Sidebar({
   // Create New chat
   async function createNewChat() {
     if (activeChat?.messages?.length === 0) return;
+    creatingChatRef.current = true;
+    setIsCreatingChat(true);
 
     try {
       const response = await fetch(`${API_URL}/api/chat/createchat`, {
@@ -64,6 +68,9 @@ function Sidebar({
       setIsSidebarOpen(false);
     } catch (error) {
       console.error("Error creating chat:", error);
+    } finally {
+      creatingChatRef.current = false;
+      setIsCreatingChat(false);
     }
   }
 
@@ -187,11 +194,16 @@ function Sidebar({
 
         {/* New Chat */}
         <button
-          className="mb-7 sm:mb-9 flex w-full items-center justify-center gap-3 rounded-xl bg-gray-900 px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition duration-200 hover:bg-gray-800 hover:shadow-md active:scale-[0.98] cursor-pointer"
+          className={`mb-7 sm:mb-9 flex w-full items-center justify-center gap-3 rounded-xl bg-gray-900 px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition duration-200 ${
+            isCreatingChat ?
+              "cursor-not-allowed opacity-60"
+            : "hover:bg-gray-800 hover:shadow-md active:scale-[0.98] cursor-pointer"
+          }`}
           onClick={createNewChat}
+          disabled={isCreatingChat}
         >
           <span className="text-xl font-light">+</span>
-          New Chat
+          {isCreatingChat ? "Creating..." : "New Chat"}
         </button>
 
         {/* Recent Chats */}
