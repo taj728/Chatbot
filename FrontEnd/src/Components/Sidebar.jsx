@@ -13,6 +13,12 @@ function Sidebar({
   const API_URL = import.meta.env.VITE_API_URL;
   const creatingChatRef = useRef(false);
   const [isCreatingChat, setIsCreatingChat] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // To filter chat history based on search
+  const filteredChats = chatList.filter((chat) =>
+    chat.title.toLowerCase().includes(searchQuery.toLowerCase()),
+  );
 
   async function getAllChats() {
     try {
@@ -206,6 +212,17 @@ function Sidebar({
           {isCreatingChat ? "Creating..." : "New Chat"}
         </button>
 
+        {/* Search */}
+        <div className="mb-5 relative">
+          <input
+            type="text"
+            placeholder="Search conversations..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+          />
+        </div>
+
         {/* Recent Chats */}
         <div className="flex-1 overflow-y-auto min-h-0">
           <h2 className="mb-4 px-2 text-xs font-bold uppercase tracking-widest text-gray-400">
@@ -213,7 +230,7 @@ function Sidebar({
           </h2>
 
           <div className="flex flex-col gap-1.5">
-            {chatList.map((chat) => (
+            {filteredChats.map((chat) => (
               <div
                 key={chat._id}
                 className={`group flex w-full items-center gap-2 rounded-xl px-3.5 py-3 transition duration-200 ${
@@ -255,10 +272,16 @@ function Sidebar({
               </div>
             ))}
           </div>
-
+          {/* If no new conversation happened  */}
           {chatList.length === 0 && (
             <p className="px-3 py-4 text-sm text-gray-400">
               No conversations yet.
+            </p>
+          )}
+          {/* If no matching conversation matched */}
+          {searchQuery && filteredChats.length === 0 && chatList.length > 0 && (
+            <p className="px-3 py-4 text-sm text-gray-400">
+              No matching conversations.
             </p>
           )}
         </div>
