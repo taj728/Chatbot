@@ -79,19 +79,24 @@ const Register = async (req, res) => {
       email: normalizedEmail,
       password: hashedPassword,
     });
-    // Send welcome email
-    try {
-      await sendEmail(
-        normalizedEmail,
-        "Welcome to My Bot!",
-        welcomeEmail(name, process.env.CLIENT_URL),
-      );
-    } catch (emailError) {
-      console.error("Welcome email failed:", emailError);
-    }
-    return res.status(201).json({
+    res.status(201).json({
       message: "User Created",
     });
+
+    // Send welcome email without blocking the response
+    sendEmail(
+      normalizedEmail,
+      "Welcome to My Bot!",
+      welcomeEmail(name.trim(), process.env.CLIENT_URL),
+    )
+      .then((result) => {
+        console.log("Welcome email sent:", result.messageId);
+      })
+      .catch((emailError) => {
+        console.error("Welcome email failed:", emailError.message);
+      });
+
+    return;
   } catch (err) {
     console.error("Registration error:", err);
 
