@@ -6,12 +6,16 @@ import {
   getAllChats,
   getChatById,
   deleteChat,
+  renameChat,
 } from "../controllers/ChatControllers.js";
 
 const router = Router();
 
 // Get all chats of a specific user
 router.get("/all", verifyToken, getAllChats);
+
+// Rename a specific chat
+router.patch("/:chatId/rename", verifyToken, renameChat);
 
 // Get a specific chat history
 router.get("/:chatId", verifyToken, getChatById);

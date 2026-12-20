@@ -1,7 +1,8 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
-
+import sendEmail from "../services/mail.service.js";
+import welcomeEmail from "../template/WelcomeEmail.js";
 const isProduction = process.env.NODE_ENV === "production";
 
 const cookieOptions = {
@@ -73,12 +74,21 @@ const Register = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // Create user
-    await User.create({
+    await User.insertOne({
       name: name.trim(),
       email: normalizedEmail,
       password: hashedPassword,
     });
-
+    // Send welcome email
+    try {
+      await sendEmail(
+        normalizedEmail,
+        "Welcome to My Bot!",
+        welcomeEmail(name, process.env.CLIENT_URL),
+      );
+    } catch (emailError) {
+      console.error("Welcome email failed:", emailError);
+    }
     return res.status(201).json({
       message: "User Created",
     });
@@ -153,7 +163,6 @@ const Login = async (req, res) => {
       ...cookieOptions,
       maxAge: 10 * 60 * 60 * 1000,
     });
-
     return res.status(200).json({
       message: "Login Successful",
       user: {

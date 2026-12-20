@@ -233,4 +233,61 @@ const deleteChat = async (req, res) => {
   }
 };
 
-export { GeminiRequest, CreateChat, getAllChats, getChatById, deleteChat };
+const renameChat = async (req, res) => {
+  try {
+    const { chatId } = req.params;
+    const { title } = req.body;
+    const userId = req.user.userId;
+
+    if (title.trim().length > 40) {
+      return res.status(400).json({
+        success: false,
+        message: "Chat title cannot exceed 40 characters",
+      });
+    }
+
+    if (!title || title.trim() === "") {
+      return res.status(400).json({
+        success: false,
+        message: "Chat title cannot be empty",
+      });
+    }
+
+    const chat = await Chat.findOne({
+      _id: chatId,
+      user: userId,
+    });
+
+    if (!chat) {
+      return res.status(404).json({
+        success: false,
+        message: "Chat not found",
+      });
+    }
+
+    chat.title = title.trim();
+    await chat.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Chat renamed successfully",
+      chat,
+    });
+  } catch (error) {
+    console.error("Error renaming chat:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
+export {
+  GeminiRequest,
+  CreateChat,
+  getAllChats,
+  getChatById,
+  deleteChat,
+  renameChat,
+};
