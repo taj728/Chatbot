@@ -1,15 +1,62 @@
 import { GoogleGenAI } from "@google/genai";
 import Chat from "../models/Chat.js";
 import mongoose from "mongoose";
+import redisClient from "../config/redis.js";
+
+// We creating a helper so that we can use that as resuable component
+const invalidateChatCache = async (userId) => {
+  try {
+    const cacheKey = `chats:user:${userId}`;
+
+    await redisClient.del(cacheKey);
+
+    console.log("User chats cache invalidated");
+  } catch (err) {
+    console.error(
+      "Cache invalidation failed:",
+      err instanceof Error ? err.message : err,
+    );
+  }
+};
 
 const getAllChats = async (req, res) => {
   try {
     const userId = req.user.userId;
+    const cacheKey = `chats:user:${userId}`;
 
+    // We check first whether the cache exist
+
+    let cachedChats;
+    // To handle the error seperately
+    try {
+      cachedChats = await redisClient.get(cacheKey);
+    } catch (err) {
+      console.error(
+        "Redis cache read failed:",
+        err instanceof Error ? err.message : err,
+      );
+    }
+    // If the cache hit
+    if (cachedChats) {
+      return res.status(200).json({
+        success: true,
+        chats: JSON.parse(cachedChats),
+      });
+    }
+    // If the cache miss, we fetch from mongodb
     const chats = await Chat.find({ user: userId }).sort({
       updatedAt: -1,
     });
 
+    // We Store the result in redis for 60secs
+    try {
+      await redisClient.set(cacheKey, JSON.stringify(chats), { EX: 60 });
+    } catch (err) {
+      console.error(
+        "Redis cache read failed:",
+        err instanceof Error ? err.message : err,
+      );
+    }
     return res.status(200).json({
       success: true,
       chats,
@@ -140,6 +187,8 @@ const GeminiRequest = async (req, res) => {
         message: "Chat not found",
       });
     }
+    // Invalidate user's cached chat list
+    await invalidateChatCache(userId);
 
     // Fetch updated chat
     const chat = await Chat.findById(chatId);
@@ -168,7 +217,7 @@ const CreateChat = async (req, res) => {
       title: "New Chat",
       messages: [],
     });
-
+    await invalidateChatCache(userId);
     return res.status(201).json({
       success: true,
       message: "Chat created successfully",
@@ -218,6 +267,8 @@ const deleteChat = async (req, res) => {
       _id: chatId,
       user: userId,
     });
+    // Invalidate user's chat cache
+    await invalidateChatCache(userId);
 
     return res.status(200).json({
       success: true,
@@ -267,7 +318,8 @@ const renameChat = async (req, res) => {
 
     chat.title = title.trim();
     await chat.save();
-
+    // Invalidate user's chat cache
+    await invalidateChatCache(userId);
     return res.status(200).json({
       success: true,
       message: "Chat renamed successfully",
